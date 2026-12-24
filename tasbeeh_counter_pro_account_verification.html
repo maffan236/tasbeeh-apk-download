@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Tasbeeh Counter Pro — Account Verification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#061611;--card:rgba(12,34,27,.82);--border:rgba(232,198,109,.28);
+    --em:#44e59e;--gold:#e8c66d;--text:#f1f5f9;--muted:#9fb3a8;--err:#fb7185;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;display:grid;place-items:center;padding:20px;
+    font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(circle at 18% 15%, rgba(68,229,158,.16), transparent 42%),
+      radial-gradient(circle at 82% 85%, rgba(232,198,109,.14), transparent 45%),
+      linear-gradient(160deg,#04100c 0%,#071b15 55%,#04110d 100%);
+  }
+  .card{
+    width:100%;max-width:440px;padding:34px 28px;border-radius:24px;text-align:center;
+    background:var(--card);border:1px solid var(--border);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 24px 60px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .brand{
+    font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:700;
+    background:linear-gradient(90deg,var(--gold),var(--em));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    margin-bottom:4px;
+  }
+  .sub{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:22px}
+  .ico{
+    width:68px;height:68px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;
+    background:rgba(68,229,158,.14);border:1px solid rgba(68,229,158,.4);color:var(--em);
+  }
+  .ico.err{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.4);color:var(--err)}
+  .ico.gold{background:rgba(232,198,109,.14);border-color:rgba(232,198,109,.4);color:var(--gold)}
+  h1{font-size:21px;font-weight:700;margin-bottom:8px}
+  p{font-size:13.5px;line-height:1.58;color:var(--muted);margin-bottom:18px}
+  .inp{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.28);color:var(--text);font-size:14px;outline:none;margin-bottom:12px;
+  }
+  .inp:focus{border-color:var(--gold)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    padding:12px 18px;border-radius:13px;border:none;cursor:pointer;text-decoration:none;
+    font-weight:700;font-size:14px;transition:transform .12s,opacity .15s;
+    background:linear-gradient(135deg,var(--gold),#f3da91);color:#062117;
+    box-shadow:0 8px 24px rgba(232,198,109,.25);
+  }
+  .btn:hover{opacity:.95;transform:translateY(-1px)}
+  .btn-ghost{
+    margin-top:10px;background:rgba(255,255,255,.06);color:var(--text);
+    border:1px solid rgba(255,255,255,.14);box-shadow:none;
+  }
+  .spin{width:28px;height:28px;border:3px solid rgba(232,198,109,.25);border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .foot{margin-top:18px;font-size:11px;color:rgba(159,179,168,.65)}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">Tasbeeh Counter Pro</div>
+    <div class="sub">v3.0 Beta · Secure Account Portal</div>
+    <div id="content">
+      <div class="ico gold"><div class="spin"></div></div>
+      <h1>Verifying your request…</h1>
+      <p>Please wait a moment while we securely process your link.</p>
+    </div>
+    <div class="foot">Powered by Firebase Auth · Encrypted &amp; Private</div>
+  </div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, applyActionCode, verifyPasswordResetCode, confirmPasswordReset } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAsW1zGaKcZiz9S_iaX9K4elJGcXAMKF7I",
+    authDomain: "tasbeeh-pro-v2o2.firebaseapp.com",
+    projectId: "tasbeeh-pro-v2o2",
+    storageBucket: "tasbeeh-pro-v2o2.firebasestorage.app",
+    messagingSenderId: "169974438064",
+    appId: "1:169974438064:web:784ae5440eb0dba62cc375",
+    measurementId: "G-TKK9CFLS8M"
+  };
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const box = document.getElementById("content");
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("mode") || "";
+  const oobCode = params.get("oobCode") || "";
+  const PORTAL_URL = "https://maffan236.github.io/tasbeeh-apk-download/";
+
+  const icoCheck = `<div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>`;
+  const icoErr = `<div class="ico err"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9 9 15M9 9l6 6"/></svg></div>`;
+  const icoLock = `<div class="ico gold"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>`;
+
+  function showOk(title, msg) {
+    box.innerHTML = `${icoCheck}<h1>${title}</h1><p>${msg}</p><a class="btn" href="${PORTAL_URL}">Open Tasbeeh Pro Portal</a>`;
+  }
+  function showErr(title, msg) {
+    box.innerHTML = `${icoErr}<h1>${title}</h1><p>${msg}</p><a class="btn btn-ghost" href="${PORTAL_URL}">Back to Download Page</a>`;
+  }
+
+  async function run() {
+    if (!mode || !oobCode) {
+      return showErr("Invalid Link", "Ye verification link incomplete hai ya expire ho chuka hai. App se naya email send karein.");
+    }
+    try {
+      if (mode === "verifyEmail") {
+        await applyActionCode(auth, oobCode);
+        showOk("Email Verified!", "Mubarak ho! Aapka Gmail successfully verify ho gaya hai. Ab Tasbeeh Counter Pro app par wapis ja kar <b>I Have Verified</b> click karein.");
+      } else if (mode === "resetPassword") {
+        const email = await verifyPasswordResetCode(auth, oobCode);
+        box.innerHTML = `${icoLock}<h1>Set New Password</h1><p>Account: <b>${email}</b></p><input class="inp" id="np" type="password" placeholder="New password (min 6 chars)" minlength="6" /><button class="btn" id="spBtn">Update Password</button><div id="npMsg" style="font-size:12px;color:#fb7185;margin-top:8px"></div>`;
+        document.getElementById("spBtn").onclick = async () => {
+          const val = document.getElementById("np").value.trim();
+          if (val.length < 6) { document.getElementById("npMsg").textContent = "Kam az kam 6 characters ka password likhein."; return; }
+          try {
+            await confirmPasswordReset(auth, oobCode, val);
+            showOk("Password Updated!", "Aapka naya password save ho gaya hai. Ab app mein login karein.");
+          } catch (e) { document.getElementById("npMsg").textContent = e.message || "Reset failed."; }
+        };
+      } else if (mode === "recoverEmail") {
+        await applyActionCode(auth, oobCode);
+        showOk("Email Recovered!", "Aapka email successfully restore ho gaya hai.");
+      } else {
+        showErr("Unsupported Action", "Unknown verification action.");
+      }
+    } catch (e) {
+      showErr("Link Expired or Used", "Ye link pehle use ho chuka hai ya expire ho gaya hai. App se dobara verification email send karein.");
+    }
+  }
+  run();
+</script>
+</body>
+</html>
