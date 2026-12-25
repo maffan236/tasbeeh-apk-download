@@ -703,7 +703,7 @@
       </div>
 
       <h1 class="hero-title" id="appTitle">Tasbeeh Pro</h1>
-      <p class="hero-desc">
+      <p class="hero-desc" id="heroDesc">
         A serene, private, offline-first Islamic companion crafted with 114 Surahs of Quran, 557 verified Rukus, 358 Dhikr translations, Prayer Times, 6 Kalme, 10 Rabbana &amp; Focus Mode.
       </p>
 
@@ -971,7 +971,7 @@
     document.title = `${appName} — Official APK Download`;
     applyLogo(th.logoUrl);
 
-    const verStr = "v" + String(c.latestVersion || "3.0 Beta").replace(/^v/i, "");
+    const rawVer = String(c.latestVersion || "3.0 Beta").trim().replace(/^v\s*/i, ""); const verStr = "v" + rawVer.replace(/\.\s+beta/i, " Beta");
     document.querySelectorAll("[data-version]").forEach(el => el.textContent = verStr);
     document.getElementById("metaSize").textContent = c.fileSize || "—";
     document.getElementById("metaDate").textContent = c.releaseDate || "—";
@@ -1051,7 +1051,7 @@
       return `<li class="note-item ${n.lang === "ur" ? "rtl" : ""}"><span class="note-bullet"></span><span>${safe}</span></li>`;
     }).join("");
 
-    const prevList = Array.isArray(c.previousVersions) ? c.previousVersions : [];
+    const prevList = Array.isArray(c.previousVersions) ? [...c.previousVersions].sort((a,b) => (Date.parse(b.releaseDate||b.date||'')||0) - (Date.parse(a.releaseDate||a.date||'')||0)) : [];
     const prevCard = document.getElementById("prevCard");
     if (prevList.length) {
       prevCard.style.display = "block";
@@ -1089,7 +1089,7 @@
 
   
   document.getElementById("tpSharePortalBtn")?.addEventListener("click", async () => {
-    const url = location.href;
+    const url = window.__tpShareUrl || location.href;
     if (navigator.share) {
       try { await navigator.share({ title: document.title, text: "Download Tasbeeh Pro v3.0 Beta Official Android APK", url }); return; } catch {}
     }
@@ -1121,7 +1121,14 @@
     db = getFirestore(app);
     onSnapshot(doc(db, "appConfig", "latestRelease"), (snap) => {
       if (snap.exists()) {
-        state.config = { ...FALLBACK_CONFIG, ...snap.data() };
+        const incoming = snap.data() || {};
+        const prevUrl = (state.config && state.config.apkUrl) || "";
+        if (incoming.version && !incoming.latestVersion) incoming.latestVersion = incoming.version;
+        if (typeof incoming.maintenance === "boolean" && incoming.maintenanceMode === undefined) incoming.maintenanceMode = incoming.maintenance;
+        if (incoming.maintenanceMsg && !incoming.maintenanceMessage) incoming.maintenanceMessage = incoming.maintenanceMsg;
+        if (incoming.announcementTitle !== undefined && !incoming.announcement) incoming.announcement = { active: incoming.showAnnouncement !== false && !!incoming.announcementTitle, title: incoming.announcementTitle, message: incoming.announcementMsg || "", dismissible: true };
+        state.config = { ...FALLBACK_CONFIG, ...incoming };
+        if (!state.config.apkUrl && prevUrl) state.config.apkUrl = prevUrl;
         saveCached("tasbeeh_dl_config", state.config);
         render();
       }
@@ -1387,10 +1394,61 @@
       if (rel.maintenanceMsg) setText("maintenanceMsg", rel.maintenanceMsg);
     }
     const ann = document.getElementById("announcementBanner");
-    if (ann && rel.announcementTitle) {
-      ann.style.display = rel.showAnnouncement === false ? "none" : "flex";
-      setText("annTitle", rel.announcementTitle);
-      if (rel.announcementMsg) setText("annMsg", rel.announcementMsg);
+    if (ann) {
+      const _aTitle = rel.announcementTitle || (rel.announcement && rel.announcement.title) || "";
+      const _aMsg = rel.announcementMsg || (rel.announcement && rel.announcement.message) || "";
+      const _aOn = (rel.showAnnouncement === true || (rel.announcement && rel.announcement.active === true)) && !!_aTitle;
+      ann.style.display = _aOn ? "flex" : "none";
+      if (_aTitle) setText("annTitle", _aTitle);
+      if (_aMsg) setText("annMsg", _aMsg);
+    }
+    if (rel.tagline) setText("heroDesc", rel.tagline);
+    if (rel.goldColor && rel.goldColor.toLowerCase() !== '#e8c66d') {
+      document.documentElement.style.setProperty("--gold", rel.goldColor);
+    } else {
+      document.documentElement.style.removeProperty("--gold");
+    }
+    if (rel.logoUrl) {
+      const nImg = document.getElementById("navLogoImg");
+      const hImg = document.getElementById("heroLogoImg");
+      if (nImg) nImg.src = rel.logoUrl;
+      if (hImg) hImg.src = rel.logoUrl;
+      let fav = document.querySelector('link[rel="icon"]');
+      if (!fav) { fav = document.createElement("link"); fav.rel = "icon"; document.head.appendChild(fav); }
+      fav.href = rel.logoUrl;
+    }
+    if (rel.shareUrl) window.__tpShareUrl = rel.shareUrl;
+    const pCard = document.getElementById("prevCard");
+    if (pCard && typeof rel.showPrevVersions === "boolean") pCard.style.display = rel.showPrevVersions ? "" : "none";
+    const qCard = document.getElementById("quoteCard");
+    if (qCard && typeof rel.showQuote === "boolean") qCard.style.display = rel.showQuote ? "" : "none";
+    if (rel.featuredQuote) {
+      if (rel.featuredQuote.arabic) setText("quoteAr", rel.featuredQuote.arabic);
+      if (rel.featuredQuote.urdu) setText("quoteUr", rel.featuredQuote.urdu);
+      if (rel.featuredQuote.english) setText("quoteEn", rel.featuredQuote.english);
+      if (rel.featuredQuote.reference) setText("quoteRef", rel.featuredQuote.reference);
+    }
+    if (Array.isArray(rel.previousVersions)) {
+      const pl = document.getElementById("prevList");
+      if (pl) {
+        const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+        const toDirect = raw => {
+          const s = String(raw || "").trim();
+          const gd = s.match(/drive\.google\.com\/file\/d\/([^/]+)/i) || s.match(/drive\.google\.com\/open\?id=([^&]+)/i);
+          if (gd && gd[1]) return `https://drive.google.com/uc?export=download&id=${gd[1]}`;
+          if (/dropbox\.com/i.test(s)) return s.includes("dl=0") ? s.replace("dl=0", "dl=1") : (s.includes("?") ? s + "&dl=1" : s + "?dl=1");
+          return s;
+        };
+        const _sortedPrev = [...rel.previousVersions].sort((a,b) => (Date.parse(b.releaseDate||b.date||'')||0) - (Date.parse(a.releaseDate||a.date||'')||0));
+        pl.innerHTML = _sortedPrev.length
+          ? _sortedPrev.map(v => {
+              const verTxt = esc(String(v.version || "").replace(/^v/i, "") ? ("v" + String(v.version || "").replace(/^v/i, "")) : "v—");
+              const metaTxt = [v.releaseDate, v.fileSize].filter(Boolean).map(esc).join(" · ");
+              const dlUrl = toDirect(v.apkUrl || v.downloadUrl || v.url || "");
+              return `<div class="prev-item"><div><strong style="color:var(--gold-bright);margin-right:8px;">${verTxt}</strong>${metaTxt ? `<span style="font-size:0.82rem;color:var(--muted);">${metaTxt}</span>` : ""}</div>${dlUrl ? `<a class="prev-dl" href="${esc(dlUrl)}" target="_blank" rel="noopener">Download</a>` : ""}</div>`;
+            }).join("")
+          : `<div class="prev-item" style="color:var(--muted)">No previous releases listed yet.</div>`;
+      }
     }
     if (Array.isArray(rel.showcaseCards)) {
       renderExtraShowcase(rel.showcaseCards);
